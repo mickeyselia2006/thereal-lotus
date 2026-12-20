@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Ethereal Lotus Bloom & Bud</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #04010a;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    /* ข้อความรักๆ ด้านบน */
+    .love-overlay {
+      position: fixed;
+      top: max(28px, env(safe-area-inset-top, 28px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100vw - 32px);
+      max-width: 680px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.8s ease;
+    }
+    .love-title {
+      font-size: clamp(20px, 4.5vw, 32px);
+      font-weight: 600;
+      color: #fff5fa;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 18px rgba(244, 114, 182, 0.75), 0 2px 10px rgba(0, 0, 0, 0.6);
+      margin-bottom: 6px;
+      transition: opacity 0.8s ease, transform 0.8s ease, text-shadow 0.5s ease;
+    }
+    .love-sub {
+      font-size: clamp(13px, 3vw, 17px);
+      font-weight: 300;
+      color: rgba(255, 235, 248, 0.92);
+      text-shadow: 0 0 12px rgba(244, 114, 182, 0.55), 0 1px 6px rgba(0, 0, 0, 0.7);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .love-fade-out {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    .hud {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 20px);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(12, 6, 22, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 22px;
+      z-index: 10;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      will-change: opacity, transform;
+    }
+    .hud.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 20px);
+    }
+    .hud button, .hud label.btn-file {
+      background: rgba(255, 255, 255, 0.09);
+      color: #f8edff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 34px;
+    }
+    .hud button:active, .hud label.btn-file:active {
+      transform: scale(0.95);
+      background: rgba(244, 114, 182, 0.35);
+    }
+    .hud button.active {
+      background: linear-gradient(90deg, rgba(244,114,182,0.78), rgba(168,85,247,0.78), rgba(250,204,21,0.58));
+      border-color: rgba(255, 255, 255, 0.72);
+      color: #fff;
+    }
+    .hud input[type="file"] { display: none; }
+
+    .show-hud {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      right: max(14px, env(safe-area-inset-right, 14px));
+      z-index: 10;
+      background: rgba(12, 6, 22, 0.78);
+      color: rgba(248, 237, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      min-height: 36px;
+      cursor: pointer;
+      display: none;
+    }
+    .show-hud.visible { display: inline-flex; align-items: center; }
+
+    /* มือถือแนวตั้ง */
+    @media (max-width: 600px) {
+      .love-overlay {
+        top: max(22px, env(safe-area-inset-top, 22px));
+      }
+      .hud {
+        width: calc(100vw - 20px);
+        gap: 5px;
+        padding: 8px 8px;
+        border-radius: 18px;
+      }
+      .hud button, .hud label.btn-file {
+        padding: 6px 10px;
+        font-size: 11px;
+        min-height: 32px;
+        flex: 1 1 auto;
+      }
+      .hud .hide-mobile-shortcut {
+        display: none;
+      }
+    }
+
+    /* มือถือแนวนอน */
+    @media (max-height: 480px) {
+      .love-overlay {
+        top: max(12px, env(safe-area-inset-top, 12px));
+      }
+      .love-title { font-size: 18px; margin-bottom: 2px; }
+      .love-sub { font-size: 12px; }
+      .hud {
+        bottom: max(8px, env(safe-area-inset-bottom, 8px));
+        padding: 5px 10px;
+        gap: 5px;
+      }
+      .hud button, .hud label.btn-file {
+        padding: 4px 9px;
+        font-size: 11px;
+        min-height: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="art"></canvas>
+
+  <!-- ข้อความรักๆ ด้านบน -->
+  <div class="love-overlay" id="loveOverlay">
+    <div class="love-title" id="loveTitle">เธอคือดอกไม้ที่สวยที่สุดในใจฉัน</div>
+    <div class="love-sub" id="loveSub">ขอบคุณที่เข้ามาเป็นความสบายใจในทุกๆ วันนะ ❤️</div>
+  </div>
+
+  <audio id="bgMusic" loop playsinline preload="auto"></audio>
+
+  <div class="hud" id="hud">
+    <button id="btnReplay">งอกใหม่</button>
+    <button class="mode active" data-mode="pinkWhite">ชมพู-ขาว <span class="hide-mobile-shortcut">(1)</span></button>
+    <button class="mode" data-mode="all">ครบทุกสี <span class="hide-mobile-shortcut">(2)</span></button>
+    <button class="mode" data-mode="violetBlue">ม่วง-คราม <span class="hide-mobile-shortcut">(3)</span></button>
+    <button class="mode" data-mode="pearlGold">ขาวมุก-ทอง <span class="hide-mobile-shortcut">(4)</span></button>
+    <button id="btnMusic">🔇 เปิดเพลง</button>
+    <label class="btn-file" title="เลือกไฟล์เพลงจากเครื่อง">
+      🎵 เลือกเพลง
+      <input type="file" id="fileMusic" accept="audio/*" />
+    </label>
+    <button id="btnHide">ซ่อนแถบ</button>
+  </div>
+  <button class="show-hud" id="btnShow">แสดงแถบ</button>
+
+  <script>
+    // --- ชุดข้อความรักๆ (แก้คำตรงนี้ได้เลยครับ) ---
+    const LOVE_MESSAGES = [
+      {
+        title: "เธอคือดอกไม้ที่สวยที่สุดในใจฉัน",
+        sub: "ขอบคุณที่เข้ามาเป็นความสบายใจในทุกๆ วันนะ ❤️"
+      },
+      {
+        title: "ทุกครั้งที่ดอกบัวบาน...",
+        sub: "ใจฉันก็ยังตกหลุมรักเธอซ้ำๆ เหมือนวันแรกเสมอ"
+      },
+      {
+        title: "ไม่ว่าจะเหนื่อยแค่ไหน",
+        sub: "แค่มีเธออยู่ข้างๆ โลกทั้งใบก็ดูอ่อนโยนขึ้นทันที ✨"
+      },
+      {
+        title: "รักเธอมากกว่าเมื่อวาน",
+        sub: "และจะรักเธอมากขึ้นไปเรื่อยๆ ในทุกๆ วันนะ 💖"
+      }
+    ];
+
+    const loveTitle = document.getElementById('loveTitle');
+    const loveSub = document.getElementById('loveSub');
+    let msgIndex = 0;
+
+    setInterval(() => {
+      loveTitle.classList.add('love-fade-out');
+      loveSub.classList.add('love-fade-out');
+      setTimeout(() => {
+        msgIndex = (msgIndex + 1) % LOVE_MESSAGES.length;
+        loveTitle.textContent = LOVE_MESSAGES[msgIndex].title;
+        loveSub.textContent = LOVE_MESSAGES[msgIndex].sub;
+        loveTitle.classList.remove('love-fade-out');
+        loveSub.classList.remove('love-fade-out');
+      }, 800);
+    }, 5500);
+
+    const GLOW_TEXT_COLORS = {
+      pinkWhite: 'rgba(244, 114, 182, 0.8)',
+      all: 'rgba(192, 132, 252, 0.85)',
+      violetBlue: 'rgba(56, 189, 248, 0.8)',
+      pearlGold: 'rgba(250, 204, 21, 0.78)'
+    };
+
+    const canvas = document.getElementById('art');
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    let startTime = performance.now();
+    let colorMode = 'pinkWhite';
+    let mouseX = 0, mouseY = 0, smX = 0, smY = 0;
+    let rawMouseX = -999, rawMouseY = -999, auraX = -999, auraY = -999;
+    let bgGradient = null;
+    let lastBgMode = '';
+    const bursts = [];
+
+    function createGlowSprite(innerColor, midColor, size = 64) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const gctx = c.getContext('2d');
+      const r = size / 2;
+      const g = gctx.createRadialGradient(r, r, 0, r, r, r);
+      g.addColorStop(0, innerColor);
+      g.addColorStop(0.35, midColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, size, size);
+      return c;
+    }
+
+    const glowSprites = {
+      pink: createGlowSprite('rgba(255,235,248,1)', 'rgba(244,114,182,0.52)'),
+      gold: createGlowSprite('rgba(255,253,225,1)', 'rgba(250,204,21,0.5)'),
+      blue: createGlowSprite('rgba(224,248,255,1)', 'rgba(56,189,248,0.46)'),
+      white: createGlowSprite('rgba(255,255,255,1)', 'rgba(248,250,252,0.45)')
+    };
+
+    const lanternSprites = {
+      pinkWhite: createGlowSprite('rgba(251, 191, 36, 0.22)', 'rgba(251, 191, 36, 0.08)'),
+      all: createGlowSprite('rgba(192, 132, 252, 0.22)', 'rgba(192, 132, 252, 0.08)'),
+      violetBlue: createGlowSprite('rgba(56, 189, 248, 0.22)', 'rgba(56, 189, 248, 0.08)'),
+      pearlGold: createGlowSprite('rgba(253, 224, 71, 0.22)', 'rgba(253, 224, 71, 0.08)')
+    };
+
+    const PALETTES = {
+      pinkWhite: {
+        back:  ['#9d174d', '#ec4899', '#fbcfe8'],
+        outer: ['#db2777', '#f472b6', '#ffe4f1'],
+        mid:   ['#ec4899', '#fbcfe8', '#ffffff'],
+        inner: ['#fce7f3', '#fff7fb', '#ffffff'],
+        pollen: '#fde047',
+        budOuter: ['#f1f5f9', '#fff1f2', '#f9a8d4'],
+        budTip: ['#f9a8d4', '#ec4899', '#be123c'],
+        leafDeep: '#0d361d', leafMid: '#1d733a', leafLight: '#6ee79c',
+        stemDark: '#14532d', stemLight: '#4ade80',
+        rim: 'rgba(255, 242, 249, 0.72)',
+        bg1: '#260d2e', bg2: '#07030c'
+      },
+      all: {
+        back:  ['#581c87', '#c026d3', '#38bdf8'],
+        outer: ['#be185d', '#f472b6', '#e0f2fe'],
+        mid:   ['#d946ef', '#f5d0fe', '#ffffff'],
+        inner: ['#fef08a', '#ffffff', '#e9d5ff'],
+        pollen: '#fde047',
+        budOuter: ['#e0f2fe', '#f5d0fe', '#f472b6'],
+        budTip: ['#f472b6', '#a855f7', '#38bdf8'],
+        leafDeep: '#064e3b', leafMid: '#0f766e', leafLight: '#5eead4',
+        stemDark: '#064e3b', stemLight: '#34d399',
+        rim: 'rgba(255, 255, 255, 0.76)',
+        bg1: '#2a0b3d', bg2: '#060312'
+      },
+      violetBlue: {
+        back:  ['#312e81', '#6366f1', '#38bdf8'],
+        outer: ['#5b21b6', '#8b5cf6', '#bae6fd'],
+        mid:   ['#7c3aed', '#c4b5fd', '#f0f9ff'],
+        inner: ['#e0f2fe', '#f5f3ff', '#ffffff'],
+        pollen: '#bae6fd',
+        budOuter: ['#e0f2fe', '#ddd6fe', '#818cf8'],
+        budTip: ['#818cf8', '#6366f1', '#38bdf8'],
+        leafDeep: '#0f3d3e', leafMid: '#115e59', leafLight: '#5eead4',
+        stemDark: '#0f3d3e', stemLight: '#2dd4bf',
+        rim: 'rgba(224, 242, 254, 0.76)',
+        bg1: '#130b3b', bg2: '#030512'
+      },
+      pearlGold: {
+        back:  ['#64748b', '#cbd5e1', '#fef3c7'],
+        outer: ['#cbd5e1', '#f8fafc', '#fde68a'],
+        mid:   ['#e2e8f0', '#ffffff', '#fef9c3'],
+        inner: ['#fef08a', '#fffbeb', '#ffffff'],
+        pollen: '#facc15',
+        budOuter: ['#f8fafc', '#ffffff', '#fde68a'],
+        budTip: ['#fde68a', '#facc15', '#d97706'],
+        leafDeep: '#143d23', leafMid: '#1f7a3d', leafLight: '#86efac',
+        stemDark: '#14532d', stemLight: '#4ade80',
+        rim: 'rgba(255, 251, 235, 0.82)',
+        bg1: '#231b30', bg2: '#07050c'
+      }
+    };
+
+    function buildBgGradient(pal) {
+      bgGradient = ctx.createRadialGradient(w * 0.5, h * 0.36, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+      bgGradient.addColorStop(0, pal.bg1);
+      bgGradient.addColorStop(0.58, pal.bg2);
+      bgGradient.addColorStop(1, '#020105');
+      lastBgMode = colorMode;
+    }
+
+    function resize() {
+      w = Math.max(window.innerWidth, 1);
+      h = Math.max(window.innerHeight, 1);
+      const dpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1.15 : 1.35);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildBgGradient(PALETTES[colorMode] || PALETTES.pinkWhite);
+    }
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+    resize();
+
+    const lanterns = Array.from({ length: 10 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 26 + 16,
+      spd: Math.random() * 0.00009 + 0.00004,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const motes = Array.from({ length: 36 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      s: Math.random() * 11 + 5,
+      spd: Math.random() * 0.00028 + 0.00006,
+      sway: Math.random() * Math.PI * 2,
+      sprite: ['pink', 'gold', 'white', 'blue'][Math.floor(Math.random() * 4)]
+    }));
+
+    const fallingPetals = Array.from({ length: 12 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.00025,
+      vy: Math.random() * 0.00032 + 0.00016,
+      rot: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.025,
+      size: Math.random() * 7 + 5,
+      sway: Math.random() * Math.PI * 2
+    }));
+
+    function drawPetal(x, y, len, width, angle, colors, rimColor, curveSkew = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      const g = ctx.createLinearGradient(0, 0, 0, -len);
+      g.addColorStop(0, colors[0]);
+      g.addColorStop(0.52, colors[1]);
+      g.addColorStop(1, colors[2]);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(
+        -width + curveSkew * 0.3, -len * 0.24,
+        -width * 0.96 + curveSkew, -len * 0.72,
+        curveSkew * 0.25, -len
+      );
+      ctx.bezierCurveTo(
+        width * 0.96 + curveSkew, -len * 0.72,
+        width + curveSkew * 0.3, -len * 0.24,
+        0, 0
+      );
+      ctx.closePath();
+
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      for (const f of [-0.5, 0, 0.5]) {
+        ctx.moveTo(0, -len * 0.08);
+        ctx.quadraticCurveTo(
+          width * f * 0.85 + curveSkew * 0.55,
+          -len * 0.5,
+          curveSkew * 0.25 + width * f * 0.14,
+          -len * 0.9
+        );
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawLotusLeaf(cx, cy, rx, ry, rot, pal, now, hasDew = true) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+
+      const g = ctx.createRadialGradient(-rx * 0.12, -ry * 0.18, rx * 0.08, 0, 0, rx * 1.05);
+      g.addColorStop(0, pal.leafLight);
+      g.addColorStop(0.55, pal.leafMid);
+      g.addColorStop(1, pal.leafDeep);
+
+      ctx.beginPath();
+      const steps = 40;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const wobble = 1 + Math.sin(a * 10) * 0.032 + Math.cos(a * 6) * 0.022;
+        const px = Math.cos(a) * rx * wobble;
+        const py = Math.sin(a) * ry * wobble;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(187, 247, 208, 0.38)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(220, 252, 231, 0.28)';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(
+          Math.cos(a + 0.12) * rx * 0.48,
+          Math.sin(a + 0.12) * ry * 0.48,
+          Math.cos(a) * rx * 0.94,
+          Math.sin(a) * ry * 0.94
+        );
+      }
+      ctx.stroke();
+
+      if (hasDew) {
+        const twinkle = 0.65 + 0.35 * Math.sin(now * 0.004);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.72 * twinkle})`;
+        ctx.beginPath();
+        ctx.ellipse(-rx * 0.28, -ry * 0.12, 4.2, 2.8, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(rx * 0.18, ry * 0.24, 3.0, 2.1, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawMainLotus(cx, cy, s, progress, now, pal) {
+      if (progress <= 0) return;
+      const ease = 1 - Math.pow(1 - Math.min(progress, 1), 3);
+      const sway = Math.sin(now * 0.001) * 0.016;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(sway);
+      ctx.scale(0.42 + 0.58 * ease, 0.42 + 0.58 * ease);
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(glowSprites.pink, -s * 1.5, -s * 1.4, s * 3.0, s * 2.3);
+      ctx.drawImage(glowSprites.gold, -s * 0.65, -s * 0.9, s * 1.3, s * 1.3);
+      ctx.globalCompositeOperation = 'source-over';
+
+      drawPetal(-s * 0.08, s * 0.08, s * 0.96, s * 0.29, -2.06, pal.back, pal.rim, -s * 0.06);
+      drawPetal( s * 0.08, s * 0.08, s * 0.96, s * 0.29,  2.06, pal.back, pal.rim,  s * 0.06);
+
+      drawPetal(-s * 0.06, s * 0.03, s * 1.06, s * 0.31, -1.46, pal.outer, pal.rim, -s * 0.05);
+      drawPetal( s * 0.06, s * 0.03, s * 1.06, s * 0.31,  1.46, pal.outer, pal.rim,  s * 0.05);
+      drawPetal(-s * 0.04, 0, s * 1.12, s * 0.33, -0.94, pal.outer, pal.rim, -s * 0.04);
+      drawPetal( s * 0.04, 0, s * 1.12, s * 0.33,  0.94, pal.outer, pal.rim,  s * 0.04);
+
+      drawPetal(-s * 0.03, 0, s * 1.08, s * 0.32, -0.52, pal.mid, pal.rim, -s * 0.02);
+      drawPetal( s * 0.03, 0, s * 1.08, s * 0.32,  0.52, pal.mid, pal.rim,  s * 0.02);
+      drawPetal(0, -s * 0.02, s * 1.10, s * 0.33, 0, pal.inner, pal.rim, 0);
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = pal.pollen;
+      ctx.globalAlpha = (0.72 + 0.28 * Math.sin(now * 0.003)) * 0.85;
+      ctx.beginPath();
+      const pr = Math.max(1.5, s * 0.014);
+      for (let i = -4; i <= 4; i++) {
+        const px = i * s * 0.048;
+        const py = -s * 0.56 - Math.abs(i) * s * 0.015;
+        ctx.moveTo(px + pr, py);
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+
+      drawPetal(-s * 0.03, 0, s * 0.92, s * 0.27, -0.36, pal.inner, 'rgba(255,255,255,0.78)', -s * 0.01);
+      drawPetal( s * 0.03, 0, s * 0.92, s * 0.27,  0.36, pal.inner, 'rgba(255,255,255,0.78)',  s * 0.01);
+      drawPetal(-s * 0.01, -s * 0.01, s * 0.88, s * 0.24, -0.15, pal.inner, 'rgba(255,255,255,0.82)', 0);
+      drawPetal( s * 0.01, -s * 0.01, s * 0.88, s * 0.24,  0.15, pal.inner, 'rgba(255,255,255,0.82)', 0);
+
+      drawPetal(-s * 0.09, s * 0.06, s * 0.90, s * 0.29, -0.66, pal.mid, pal.rim, -s * 0.02);
+      drawPetal( s * 0.09, s * 0.06, s * 0.90, s * 0.29,  0.66, pal.mid, pal.rim,  s * 0.02);
+      drawPetal(0, s * 0.08, s * 0.92, s * 0.30, 0, pal.outer, 'rgba(255,255,255,0.82)', 0);
+
+      ctx.restore();
+    }
+
+    function drawSmallBud(cx, cy, s, progress, now, pal) {
+      if (progress <= 0) return;
+      const ease = 1 - Math.pow(1 - Math.min(progress, 1), 3);
+      const sway = Math.sin(now * 0.0012 + 1.5) * 0.02;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(sway + 0.06);
+      ctx.scale(0.38 + 0.62 * ease, 0.38 + 0.62 * ease);
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(glowSprites.white, -s * 0.95, -s * 1.15, s * 1.9, s * 1.9);
+      ctx.globalCompositeOperation = 'source-over';
+
+      drawPetal(-s * 0.05, 0, s * 0.84, s * 0.27, -0.68, pal.budOuter, pal.rim, -s * 0.03);
+      drawPetal( s * 0.05, 0, s * 0.84, s * 0.27,  0.68, pal.budOuter, pal.rim,  s * 0.03);
+      drawPetal(-s * 0.03, 0, s * 0.88, s * 0.27, -0.36, pal.inner, 'rgba(255,255,255,0.82)', -s * 0.01);
+      drawPetal( s * 0.03, 0, s * 0.88, s * 0.27,  0.36, pal.inner, 'rgba(255,255,255,0.82)',  s * 0.01);
+      drawPetal(0, -s * 0.02, s * 0.90, s * 0.24, 0, pal.budTip, pal.rim, 0);
+
+      drawPetal(-s * 0.06, s * 0.06, s * 0.68, s * 0.27, -0.46, pal.budOuter, pal.rim, 0);
+      drawPetal( s * 0.06, s * 0.06, s * 0.68, s * 0.27,  0.46, pal.budOuter, pal.rim, 0);
+      drawPetal(0, s * 0.08, s * 0.70, s * 0.28, 0, pal.inner, 'rgba(255,255,255,0.82)', 0);
+
+      ctx.restore();
+    }
+
+    function drawStemsAndLeaves(cx, cy, s, progress, now, pal) {
+      if (progress <= 0) return;
+      const ease = 1 - Math.pow(1 - Math.min(progress, 1), 3);
+
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      const stemGrad = ctx.createLinearGradient(cx - s * 0.35, cy, cx + s * 0.35, cy + s * 1.4);
+      stemGrad.addColorStop(0, pal.stemLight);
+      stemGrad.addColorStop(1, pal.stemDark);
+      ctx.strokeStyle = stemGrad;
+
+      ctx.lineWidth = Math.max(4, s * 0.044);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s * 0.06);
+      ctx.quadraticCurveTo(cx - s * 0.05, cy + s * 0.72, cx - s * 0.34, cy + s * 1.4 * ease);
+      ctx.stroke();
+
+      ctx.lineWidth = Math.max(3, s * 0.034);
+      ctx.beginPath();
+      ctx.moveTo(cx - s * 0.62, cy + s * 0.45);
+      ctx.quadraticCurveTo(cx - s * 0.32, cy + s * 0.92, cx - s * 0.14, cy + s * 1.36 * ease);
+      ctx.moveTo(cx + s * 0.46, cy + s * 0.56);
+      ctx.quadraticCurveTo(cx + s * 0.26, cy + s * 0.98, cx + s * 0.18, cy + s * 1.44 * ease);
+      ctx.stroke();
+
+      drawLotusLeaf(cx - s * 0.66, cy + s * 0.44, s * 0.68 * ease, s * 0.43 * ease, -0.35, pal, now, true);
+      drawLotusLeaf(cx + s * 0.58, cy + s * 0.62, s * 0.58 * ease, s * 0.33 * ease,  0.18, pal, now, false);
+
+      ctx.restore();
+    }
+
+    function drawBgAndEffects(cx, cy, s, now, pal) {
+      if (lastBgMode !== colorMode || !bgGradient) buildBgGradient(pal);
+      ctx.fillStyle = bgGradient;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      const lSprite = lanternSprites[colorMode] || lanternSprites.pinkWhite;
+      for (let i = 0; i < lanterns.length; i++) {
+        const l = lanterns[i];
+        l.y -= l.spd;
+        if (l.y < -0.1) { l.y = 1.1; l.x = Math.random(); }
+        const lx = l.x * w + Math.sin(now * 0.0006 + l.phase) * 28 + smX * 10;
+        const ly = l.y * h + smY * 6;
+        ctx.drawImage(lSprite, lx - l.r, ly - l.r, l.r * 2, l.r * 2);
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const wave = (now * 0.00022 + i * 0.33) % 1;
+        const rx = s * (0.7 + wave * 1.6);
+        const ry = rx * 0.18;
+        ctx.strokeStyle = `rgba(244, 114, 182, ${(1 - wave) * 0.18})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + s * 1.28, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i];
+        m.y -= m.spd;
+        if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
+        const px = m.x * w + Math.sin(now * 0.001 + m.sway) * 14 + smX * 16;
+        const py = m.y * h + smY * 10;
+        ctx.drawImage(glowSprites[m.sprite], px - m.s, py - m.s, m.s * 2, m.s * 2);
+      }
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = pal.mid[1];
+      ctx.globalAlpha = 0.55;
+      for (let i = 0; i < fallingPetals.length; i++) {
+        const fp = fallingPetals[i];
+        fp.x += fp.vx + Math.sin(now * 0.0012 + fp.sway) * 0.00025;
+        fp.y += fp.vy;
+        fp.rot += fp.vRot;
+        if (fp.y > 1.08) { fp.y = -0.06; fp.x = Math.random(); }
+        ctx.save();
+        ctx.translate(fp.x * w, fp.y * h);
+        ctx.rotate(fp.rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, fp.size * 0.55, fp.size, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+
+      if (rawMouseX > 0) {
+        auraX += (rawMouseX - auraX) * 0.12;
+        auraY += (rawMouseY - auraY) * 0.12;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(glowSprites.pink, auraX - 50, auraY - 50, 100, 100);
+      }
+
+      if (bursts.length > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = bursts.length - 1; i >= 0; i--) {
+          const b = bursts[i];
+          b.x += b.vx; b.y += b.vy;
+          b.vx *= 0.94; b.vy *= 0.94;
+          b.life -= 0.028;
+          if (b.life <= 0) { bursts.splice(i, 1); continue; }
+          const sz = b.s * b.life;
+          ctx.drawImage(glowSprites[b.sprite], b.x - sz, b.y - sz, sz * 2, sz * 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    function render(now) {
+      smX += (mouseX - smX) * 0.07;
+      smY += (mouseY - smY) * 0.07;
+
+      const pal = PALETTES[colorMode] || PALETTES.pinkWhite;
+      const sec = (now - startTime) * 0.001;
+
+      const isPortrait = h > w;
+      const s = isPortrait
+        ? Math.min(w * 0.34, h * 0.22)
+        : Math.min(w * 0.22, h * 0.25);
+
+      const cx = w * 0.5 + smX * 14;
+      const cy = (isPortrait ? h * 0.44 : h * 0.47) + smY * 10;
+
+      const pLeaf = Math.min(sec / 1.0, 1);
+      const pMain = Math.max(0, (sec - 0.15) / 1.35);
+      const pSmall = Math.max(0, (sec - 0.4) / 1.25);
+
+      drawBgAndEffects(cx, cy, s, now, pal);
+      drawStemsAndLeaves(cx, cy, s, pLeaf, now, pal);
+      drawMainLotus(cx, cy, s, pMain, now, pal);
+      drawSmallBud(cx + s * 0.56, cy + s * 0.52, s * 0.72, pSmall, now, pal);
+
+      requestAnimationFrame(render);
+    }
+
+    // --- ระบบเสียงเพลง ---
+    const bgMusic = document.getElementById('bgMusic');
+    const btnMusic = document.getElementById('btnMusic');
+    const fileMusic = document.getElementById('fileMusic');
+    let isMusicPlaying = false;
+    let hasCustomFile = false;
+    let audioCtx = null;
+    let synthNodes = null;
+
+    function startAmbientSynth() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (synthNodes) return;
+
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      master.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 2.0);
+      master.connect(audioCtx.destination);
+
+      const freqs = [130.81, 196.00, 246.94, 293.66];
+      const oscs = freqs.map((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = f;
+        g.gain.value = i === 0 ? 0.5 : 0.16;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 520;
+
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(master);
+        osc.start();
+        return osc;
+      });
+
+      synthNodes = { master, oscs };
+    }
+
+    function stopAmbientSynth() {
+      if (!synthNodes || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      synthNodes.master.gain.cancelScheduledValues(now);
+      synthNodes.master.gain.setValueAtTime(Math.max(synthNodes.master.gain.value, 0.0001), now);
+      synthNodes.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+      const old = synthNodes;
+      synthNodes = null;
+      setTimeout(() => {
+        old.oscs.forEach(o => { try { o.stop(); } catch (_) {} });
+        old.master.disconnect();
+      }, 700);
+    }
+
+    function updateMusicUI() {
+      if (isMusicPlaying) {
+        btnMusic.textContent = '🔊 ปิดเพลง';
+        btnMusic.classList.add('active');
+      } else {
+        btnMusic.textContent = '🔇 เปิดเพลง';
+        btnMusic.classList.remove('active');
+      }
+    }
+
+    function toggleMusic() {
+      if (isMusicPlaying) {
+        isMusicPlaying = false;
+        if (hasCustomFile || bgMusic.getAttribute('src')) bgMusic.pause();
+        stopAmbientSynth();
+      } else {
+        isMusicPlaying = true;
+        if (hasCustomFile || bgMusic.getAttribute('src')) {
+          stopAmbientSynth();
+          bgMusic.volume = 0.6;
+          bgMusic.play().catch(() => startAmbientSynth());
+        } else {
+          startAmbientSynth();
+        }
+      }
+      updateMusicUI();
+    }
+
+    btnMusic.addEventListener('click', toggleMusic);
+
+    fileMusic.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      bgMusic.src = url;
+      hasCustomFile = true;
+      stopAmbientSynth();
+      bgMusic.volume = 0.65;
+      bgMusic.play().then(() => {
+        isMusicPlaying = true;
+        updateMusicUI();
+      }).catch(() => {});
+    });
+
+    function updatePointer(clientX, clientY) {
+      rawMouseX = clientX;
+      rawMouseY = clientY;
+      mouseX = (clientX / w - 0.5) * 2;
+      mouseY = (clientY / h - 0.5) * 2;
+    }
+
+    function spawnBurst(clientX, clientY) {
+      const keys = ['pink', 'gold', 'white', 'blue'];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const spd = 2 + Math.random() * 3.5;
+        bursts.push({
+          x: clientX, y: clientY,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+          s: 11 + Math.random() * 9, life: 1,
+          sprite: keys[i % keys.length]
+        });
+      }
+    }
+
+    window.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    canvas.addEventListener('click', (e) => spawnBurst(e.clientX, e.clientY));
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        const t = e.touches[0];
+        updatePointer(t.clientX, t.clientY);
+        spawnBurst(t.clientX, t.clientY);
+      }
+    }, { passive: true });
+
+    const hud = document.getElementById('hud');
+    const btnShow = document.getElementById('btnShow');
+    function toggleHud(forceHide) {
+      const hide = typeof forceHide === 'boolean' ? forceHide : !hud.classList.contains('hidden');
+      hud.classList.toggle('hidden', hide);
+      btnShow.classList.toggle('visible', hide);
+    }
+    document.getElementById('btnHide').addEventListener('click', () => toggleHud(true));
+    btnShow.addEventListener('click', () => toggleHud(false));
+
+    const modeButtons = document.querySelectorAll('.mode');
+    function setMode(mode) {
+      colorMode = mode;
+      modeButtons.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+      const glowColor = GLOW_TEXT_COLORS[mode] || GLOW_TEXT_COLORS.pinkWhite;
+      loveTitle.style.textShadow = `0 0 18px ${glowColor}, 0 2px 10px rgba(0, 0, 0, 0.6)`;
+      loveSub.style.textShadow = `0 0 12px ${glowColor}, 0 1px 6px rgba(0, 0, 0, 0.7)`;
+    }
+    modeButtons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+    document.getElementById('btnReplay').addEventListener('click', () => { startTime = performance.now(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') setMode('pinkWhite');
+      if (e.key === '2') setMode('all');
+      if (e.key === '3') setMode('violetBlue');
+      if (e.key === '4') setMode('pearlGold');
+      if (e.key.toLowerCase() === 'm') toggleMusic();
+      if (e.key.toLowerCase() === 'h') toggleHud();
+      if (e.key.toLowerCase() === 'r') startTime = performance.now();
+    });
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
