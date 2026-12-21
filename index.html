@@ -33,7 +33,6 @@
       touch-action: none;
     }
 
-    /* ข้อความรักๆ ด้านบน */
     .love-overlay {
       position: fixed;
       top: max(28px, env(safe-area-inset-top, 28px));
@@ -142,11 +141,8 @@
     }
     .show-hud.visible { display: inline-flex; align-items: center; }
 
-    /* มือถือแนวตั้ง */
     @media (max-width: 600px) {
-      .love-overlay {
-        top: max(22px, env(safe-area-inset-top, 22px));
-      }
+      .love-overlay { top: max(22px, env(safe-area-inset-top, 22px)); }
       .hud {
         width: calc(100vw - 20px);
         gap: 5px;
@@ -159,16 +155,11 @@
         min-height: 32px;
         flex: 1 1 auto;
       }
-      .hud .hide-mobile-shortcut {
-        display: none;
-      }
+      .hud .hide-mobile-shortcut { display: none; }
     }
 
-    /* มือถือแนวนอน */
     @media (max-height: 480px) {
-      .love-overlay {
-        top: max(12px, env(safe-area-inset-top, 12px));
-      }
+      .love-overlay { top: max(12px, env(safe-area-inset-top, 12px)); }
       .love-title { font-size: 18px; margin-bottom: 2px; }
       .love-sub { font-size: 12px; }
       .hud {
@@ -187,13 +178,13 @@
 <body>
   <canvas id="art"></canvas>
 
-  <!-- ข้อความรักๆ ด้านบน -->
   <div class="love-overlay" id="loveOverlay">
     <div class="love-title" id="loveTitle">เธอคือดอกไม้ที่สวยที่สุดในใจฉัน</div>
     <div class="love-sub" id="loveSub">ขอบคุณที่เข้ามาเป็นความสบายใจในทุกๆ วันนะ ❤️</div>
   </div>
 
-  <audio id="bgMusic" loop playsinline preload="auto"></audio>
+  <!-- เชื่อมต่อไฟล์ music.mp3 จาก GitHub -->
+  <audio id="bgMusic" src="music.mp3" loop playsinline preload="auto"></audio>
 
   <div class="hud" id="hud">
     <button id="btnReplay">งอกใหม่</button>
@@ -211,7 +202,6 @@
   <button class="show-hud" id="btnShow">แสดงแถบ</button>
 
   <script>
-    // --- ชุดข้อความรักๆ (แก้คำตรงนี้ได้เลยครับ) ---
     const LOVE_MESSAGES = [
       {
         title: "เธอคือดอกไม้ที่สวยที่สุดในใจฉัน",
@@ -722,12 +712,12 @@
       requestAnimationFrame(render);
     }
 
-    // --- ระบบเสียงเพลง ---
+    // --- ระบบเสียงเพลง (เล่น music.mp3 อัตโนมัติเมื่อแตะจอครั้งแรก) ---
     const bgMusic = document.getElementById('bgMusic');
     const btnMusic = document.getElementById('btnMusic');
     const fileMusic = document.getElementById('fileMusic');
     let isMusicPlaying = false;
-    let hasCustomFile = false;
+    let userManuallyPaused = false;
     let audioCtx = null;
     let synthNodes = null;
 
@@ -791,32 +781,54 @@
       }
     }
 
-    function toggleMusic() {
-      if (isMusicPlaying) {
-        isMusicPlaying = false;
-        if (hasCustomFile || bgMusic.getAttribute('src')) bgMusic.pause();
-        stopAmbientSynth();
-      } else {
+    function playMusicSafe() {
+      stopAmbientSynth();
+      bgMusic.volume = 0.65;
+      bgMusic.play().then(() => {
         isMusicPlaying = true;
-        if (hasCustomFile || bgMusic.getAttribute('src')) {
-          stopAmbientSynth();
-          bgMusic.volume = 0.6;
-          bgMusic.play().catch(() => startAmbientSynth());
-        } else {
-          startAmbientSynth();
-        }
-      }
-      updateMusicUI();
+        updateMusicUI();
+      }).catch(() => {
+        startAmbientSynth();
+        isMusicPlaying = true;
+        updateMusicUI();
+      });
     }
 
-    btnMusic.addEventListener('click', toggleMusic);
+    function toggleMusic() {
+      if (isMusicPlaying) {
+        userManuallyPaused = true;
+        isMusicPlaying = false;
+        bgMusic.pause();
+        stopAmbientSynth();
+        updateMusicUI();
+      } else {
+        userManuallyPaused = false;
+        playMusicSafe();
+      }
+    }
+
+    btnMusic.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMusic();
+    });
+
+    // เล่นเพลงอัตโนมัติทันทีเมื่อแตะหรือคลิกหน้าจอครั้งแรก
+    function unlockAudioOnFirstTouch() {
+      if (!isMusicPlaying && !userManuallyPaused) {
+        playMusicSafe();
+      }
+      window.removeEventListener('click', unlockAudioOnFirstTouch);
+      window.removeEventListener('touchstart', unlockAudioOnFirstTouch);
+    }
+    window.addEventListener('click', unlockAudioOnFirstTouch);
+    window.addEventListener('touchstart', unlockAudioOnFirstTouch, { passive: true });
 
     fileMusic.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const url = URL.createObjectURL(file);
       bgMusic.src = url;
-      hasCustomFile = true;
+      userManuallyPaused = false;
       stopAmbientSynth();
       bgMusic.volume = 0.65;
       bgMusic.play().then(() => {
@@ -867,8 +879,8 @@
       hud.classList.toggle('hidden', hide);
       btnShow.classList.toggle('visible', hide);
     }
-    document.getElementById('btnHide').addEventListener('click', () => toggleHud(true));
-    btnShow.addEventListener('click', () => toggleHud(false));
+    document.getElementById('btnHide').addEventListener('click', (e) => { e.stopPropagation(); toggleHud(true); });
+    btnShow.addEventListener('click', (e) => { e.stopPropagation(); toggleHud(false); });
 
     const modeButtons = document.querySelectorAll('.mode');
     function setMode(mode) {
@@ -878,8 +890,8 @@
       loveTitle.style.textShadow = `0 0 18px ${glowColor}, 0 2px 10px rgba(0, 0, 0, 0.6)`;
       loveSub.style.textShadow = `0 0 12px ${glowColor}, 0 1px 6px rgba(0, 0, 0, 0.7)`;
     }
-    modeButtons.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
-    document.getElementById('btnReplay').addEventListener('click', () => { startTime = performance.now(); });
+    modeButtons.forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); setMode(b.dataset.mode); }));
+    document.getElementById('btnReplay').addEventListener('click', (e) => { e.stopPropagation(); startTime = performance.now(); });
 
     window.addEventListener('keydown', (e) => {
       if (e.key === '1') setMode('pinkWhite');
@@ -895,4 +907,3 @@
   </script>
 </body>
 </html>
-
