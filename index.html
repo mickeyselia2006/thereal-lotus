@@ -183,8 +183,7 @@
     <div class="love-sub" id="loveSub">ขอบคุณที่เข้ามาเป็นความสบายใจในทุกๆ วันนะ ❤️</div>
   </div>
 
-  <!-- ดึงไฟล์เพลงจาก URL เต็มของ GitHub Pages -->
-  <audio id="bgMusic" src="https://mickeyselia2006.github.io/thereal-lotus/music.mp3" loop playsinline preload="auto" crossorigin="anonymous"></audio>
+  <audio id="bgMusic" src="music.mp3" loop playsinline preload="auto"></audio>
 
   <div class="hud" id="hud">
     <button id="btnReplay">งอกใหม่</button>
@@ -712,7 +711,7 @@
       requestAnimationFrame(render);
     }
 
-    // --- ระบบเสียงเพลง (ดึงจาก GitHub Pages URL เต็ม ไม่มีเสียงสังเคราะห์) ---
+    // --- ระบบเสียงเพลง (เล่นตรงจาก music.mp3 ไม่มี crossorigin) ---
     const bgMusic = document.getElementById('bgMusic');
     const btnMusic = document.getElementById('btnMusic');
     const fileMusic = document.getElementById('fileMusic');
@@ -729,18 +728,13 @@
       }
     }
 
-    function playMusicSafe() {
-      bgMusic.volume = 0.65;
-      const playPromise = bgMusic.play();
-      if (playPromise !== undefined) {
-        playPromise.then(() => {
+    function tryPlayMusic() {
+      if (!userManuallyPaused && bgMusic.paused) {
+        bgMusic.volume = 0.65;
+        bgMusic.play().then(() => {
           isMusicPlaying = true;
           updateMusicUI();
-        }).catch((err) => {
-          console.error('เล่นเพลงไม่ได้:', err);
-          isMusicPlaying = false;
-          updateMusicUI();
-        });
+        }).catch(() => {});
       }
     }
 
@@ -752,7 +746,11 @@
         updateMusicUI();
       } else {
         userManuallyPaused = false;
-        playMusicSafe();
+        bgMusic.volume = 0.65;
+        bgMusic.play().then(() => {
+          isMusicPlaying = true;
+          updateMusicUI();
+        }).catch(() => {});
       }
     }
 
@@ -760,16 +758,6 @@
       e.stopPropagation();
       toggleMusic();
     });
-
-    function unlockAudioOnFirstTouch() {
-      if (!isMusicPlaying && !userManuallyPaused) {
-        playMusicSafe();
-      }
-      window.removeEventListener('click', unlockAudioOnFirstTouch);
-      window.removeEventListener('touchstart', unlockAudioOnFirstTouch);
-    }
-    window.addEventListener('click', unlockAudioOnFirstTouch);
-    window.addEventListener('touchstart', unlockAudioOnFirstTouch, { passive: true });
 
     fileMusic.addEventListener('change', (e) => {
       const file = e.target.files[0];
@@ -781,9 +769,7 @@
       bgMusic.play().then(() => {
         isMusicPlaying = true;
         updateMusicUI();
-      }).catch((err) => {
-        console.error('เล่นไฟล์เพลงที่เลือกไม่ได้:', err);
-      });
+      }).catch(() => {});
     });
 
     function updatePointer(clientX, clientY) {
@@ -812,12 +798,17 @@
       if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
-    canvas.addEventListener('click', (e) => spawnBurst(e.clientX, e.clientY));
+    canvas.addEventListener('click', (e) => {
+      spawnBurst(e.clientX, e.clientY);
+      tryPlayMusic();
+    });
+
     canvas.addEventListener('touchstart', (e) => {
       if (e.touches.length > 0) {
         const t = e.touches[0];
         updatePointer(t.clientX, t.clientY);
         spawnBurst(t.clientX, t.clientY);
+        tryPlayMusic();
       }
     }, { passive: true });
 
