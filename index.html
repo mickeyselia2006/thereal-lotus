@@ -183,8 +183,8 @@
     <div class="love-sub" id="loveSub">ขอบคุณที่เข้ามาเป็นความสบายใจในทุกๆ วันนะ ❤️</div>
   </div>
 
-  <!-- เชื่อมต่อไฟล์ music.mp3 จาก GitHub -->
-  <audio id="bgMusic" src="music.mp3" loop playsinline preload="auto"></audio>
+  <!-- ดึงไฟล์เพลงจาก URL เต็มของ GitHub Pages -->
+  <audio id="bgMusic" src="https://mickeyselia2006.github.io/thereal-lotus/music.mp3" loop playsinline preload="auto" crossorigin="anonymous"></audio>
 
   <div class="hud" id="hud">
     <button id="btnReplay">งอกใหม่</button>
@@ -712,64 +712,12 @@
       requestAnimationFrame(render);
     }
 
-    // --- ระบบเสียงเพลง (เล่น music.mp3 อัตโนมัติเมื่อแตะจอครั้งแรก) ---
+    // --- ระบบเสียงเพลง (ดึงจาก GitHub Pages URL เต็ม ไม่มีเสียงสังเคราะห์) ---
     const bgMusic = document.getElementById('bgMusic');
     const btnMusic = document.getElementById('btnMusic');
     const fileMusic = document.getElementById('fileMusic');
     let isMusicPlaying = false;
     let userManuallyPaused = false;
-    let audioCtx = null;
-    let synthNodes = null;
-
-    function startAmbientSynth() {
-      if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        audioCtx = new AudioContext();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      if (synthNodes) return;
-
-      const master = audioCtx.createGain();
-      master.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      master.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 2.0);
-      master.connect(audioCtx.destination);
-
-      const freqs = [130.81, 196.00, 246.94, 293.66];
-      const oscs = freqs.map((f, i) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = i === 0 ? 'sine' : 'triangle';
-        osc.frequency.value = f;
-        g.gain.value = i === 0 ? 0.5 : 0.16;
-
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 520;
-
-        osc.connect(filter);
-        filter.connect(g);
-        g.connect(master);
-        osc.start();
-        return osc;
-      });
-
-      synthNodes = { master, oscs };
-    }
-
-    function stopAmbientSynth() {
-      if (!synthNodes || !audioCtx) return;
-      const now = audioCtx.currentTime;
-      synthNodes.master.gain.cancelScheduledValues(now);
-      synthNodes.master.gain.setValueAtTime(Math.max(synthNodes.master.gain.value, 0.0001), now);
-      synthNodes.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
-      const old = synthNodes;
-      synthNodes = null;
-      setTimeout(() => {
-        old.oscs.forEach(o => { try { o.stop(); } catch (_) {} });
-        old.master.disconnect();
-      }, 700);
-    }
 
     function updateMusicUI() {
       if (isMusicPlaying) {
@@ -782,16 +730,18 @@
     }
 
     function playMusicSafe() {
-      stopAmbientSynth();
       bgMusic.volume = 0.65;
-      bgMusic.play().then(() => {
-        isMusicPlaying = true;
-        updateMusicUI();
-      }).catch(() => {
-        startAmbientSynth();
-        isMusicPlaying = true;
-        updateMusicUI();
-      });
+      const playPromise = bgMusic.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          isMusicPlaying = true;
+          updateMusicUI();
+        }).catch((err) => {
+          console.error('เล่นเพลงไม่ได้:', err);
+          isMusicPlaying = false;
+          updateMusicUI();
+        });
+      }
     }
 
     function toggleMusic() {
@@ -799,7 +749,6 @@
         userManuallyPaused = true;
         isMusicPlaying = false;
         bgMusic.pause();
-        stopAmbientSynth();
         updateMusicUI();
       } else {
         userManuallyPaused = false;
@@ -812,7 +761,6 @@
       toggleMusic();
     });
 
-    // เล่นเพลงอัตโนมัติทันทีเมื่อแตะหรือคลิกหน้าจอครั้งแรก
     function unlockAudioOnFirstTouch() {
       if (!isMusicPlaying && !userManuallyPaused) {
         playMusicSafe();
@@ -829,12 +777,13 @@
       const url = URL.createObjectURL(file);
       bgMusic.src = url;
       userManuallyPaused = false;
-      stopAmbientSynth();
       bgMusic.volume = 0.65;
       bgMusic.play().then(() => {
         isMusicPlaying = true;
         updateMusicUI();
-      }).catch(() => {});
+      }).catch((err) => {
+        console.error('เล่นไฟล์เพลงที่เลือกไม่ได้:', err);
+      });
     });
 
     function updatePointer(clientX, clientY) {
